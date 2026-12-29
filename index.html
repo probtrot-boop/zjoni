@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>z’Joni laffti no meh</title>
+<meta name="claude:search" content="Ein Rhythmusspiel fürs Handy in einer Après-Ski-Bar: Vier Comic-Karikaturen trinken eine Minute lang virtuelles Bier im Takt eines Mundart-Partysongs. Wechselnde Aufgaben wie Halten, Anstossen per Wischen, Doppeltipp, Pausen und Glas balancieren, Gegner stören und werden gekontert. Holzwand, rote Girlande, türkises und oranges Licht. Trinkspiel, Taktspiel, Partyspiel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Rubik:wght@400;600;800&display=swap">
+<!--
+  ZWECK    : Rhythmusspiel mit wechselnden Aufgaben, 60 Sekunden, 1 Spieler gegen 3 Computergegner, nur virtuelles Bier.
+  ANNAHMEN : 1 Stange = 3 dl. Der Song hat ein gleichbleibendes Tempo zwischen 90 und 180 BPM.
+  UMFANG   : index.html (Startbild, Audio, Takt), figuren.js (Karikaturen), spiel.js (Spiel). Der Song liegt als laffti.mp3 daneben. Selber gewählte Dateien bleiben im Browser.
+  EINHEITEN: Zeiten in Sekunden, wo "ms" steht in Millisekunden. BPM = Schläge pro Minute.
+-->
+<style>
+/* Gemeinsame Farben: Holz orange, Lichter rot und türkis, Figuren grau (wie im Foto) */
+:root{--holz:#e8782a;--holz2:#c95a17;--rot:#d3182f;--tuerkis:#12c9a4;--ink:#1b1512;--hell:#fff6ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;
+ background:var(--holz) repeating-linear-gradient(90deg,transparent 0 74px,var(--holz2) 74px 77px)}
+h1,h2,.gross{font-family:Chango,Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:10px 18px;font-weight:800;background:var(--hell);cursor:pointer}
+button.haupt{background:var(--rot);color:#fff;font-size:20px;width:100%;min-height:60px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:4px solid var(--tuerkis);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#start{min-height:100%;display:flex;flex-direction:column}
+.bar{background:linear-gradient(#5b1420,#8d1a28 60%,#5b1420);padding:26px 16px 0;position:relative;overflow:hidden}
+.bar::before{content:"";position:absolute;inset:0 0 auto;height:18px;background:radial-gradient(circle at 20px 0,var(--rot) 0 17px,transparent 18px) 0 0/40px 18px,var(--holz2)}
+.bar h1{color:var(--hell);font-size:clamp(34px,9vw,52px);text-align:center;margin:8px 0 4px}
+.bar>p{color:var(--hell);text-align:center;margin:0 auto 10px;max-width:36em}
+#wahl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:760px;margin:auto}
+#wahl button{background:none;padding:0;border-radius:12px 12px 0 0;aspect-ratio:200/255;position:relative}
+#wahl img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}#wahl button[aria-pressed=true]{background:var(--tuerkis)}
+.theke{height:20px;background:linear-gradient(#ffb067,#a8430c);margin:0 -16px}
+.form{width:100%;max-width:760px;margin:auto;padding:18px 16px 32px;display:grid;gap:16px}
+.namen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.namen label{font-weight:600}
+input[type=text],select{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--hell);padding:8px 12px;font-size:16px}
+.musik{background:var(--hell);border-radius:16px;padding:16px;display:grid;gap:12px}
+.musik h2{font-size:22px}.musik p{margin:0}
+summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}summary::before{content:"+";font-size:24px;width:1.1em}details[open] summary::before{content:"–"}.mehr{display:grid;gap:12px}
+.datei{display:block;background:var(--tuerkis);border-radius:12px;padding:12px 16px;font-weight:800;text-align:center;cursor:pointer}
+.datei:focus-within{outline:4px solid var(--ink)}
+.datei input{position:absolute;opacity:0;width:1px;height:1px}
+.reihe{display:flex;flex-wrap:wrap;gap:8px}.reihe button{flex:1 1 130px;background:#f3d9bd;padding:10px 8px}#ueben{flex-basis:100%;background:var(--tuerkis)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--rot)}
+#pad{background:var(--rot)!important;color:#fff;min-height:110px;flex-basis:100%!important;font-size:20px;touch-action:manipulation}
+</style>
+<main id="start">
+ <section class="bar">
+  <h1>z’Joni laffti no meh</h1>
+  <p>Eine Minute, ein Song. Alle paar Sekunden eine neue Aufgabe. Wer bist du?</p>
+  <div id="wahl"></div>
+  <div class="theke"></div>
+ </section>
+ <section class="form">
+  <div class="musik">
+   <h2>Laftinomeh</h2>
+   <p>Z’Hansrüedi, vom Album «Fabiszät»</p>
+   <p id="info" role="status">Der Song wird geladen …</p>
+   <details><summary>Startstelle, Takt, anderer Song</summary><div class="mehr">
+   <div id="songteil" hidden>
+    <label for="ab">Das Spiel startet im Song bei <b id="abText">0:00</b></label>
+    <input id="ab" type="range" min="0" max="0" step="1" value="0">
+    <div class="reihe">
+     <button id="probe">Takt prüfen</button><button id="halb">Tempo halbieren</button><button id="doppelt">Tempo verdoppeln</button>
+     <button id="tippen">Takt eintippen</button><button id="pad" hidden>Tippe im Takt</button>
+    </div>
+   </div>
+   <label class="datei">Anderen Song vom Handy laden<input id="datei" type="file" accept="audio/*,.mp3,.opus,.m4a,.wav,.ogg,.flac"></label>
+   </div></details>
+  </div>
+  <div class="namen" id="namen"></div>
+  <label for="stufe"><b>Durst der Gegner</b><select id="stufe"><option value="0">Alkoholfrei</option><option value="1" selected>Feierabend</option><option value="2">Après-Ski</option></select></label>
+  <div class="reihe"><button id="ueben">Kurz üben (30 s)</button><button id="tonK" aria-pressed="true">Töne an</button><button id="vibK" aria-pressed="true">Vibration an</button></div>
+  <button class="haupt" id="los">Prost, los!</button>
+  <p id="rekord" style="margin:0;text-align:center;font-weight:600"></p>
+ </section>
+</main>
+
+<style>
+#spiel{height:100%;max-width:760px;margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;background:#2a0f08}
+.kopf{display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--hell);padding:6px 14px;z-index:1}
+.kopf .gross{font-size:30px;min-width:2.1em}.kopf div:nth-child(2){flex:1;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kopf{height:62px}#combo{color:#ffc93c;font-weight:800;font-size:14px;line-height:1.2;text-align:right;white-space:pre-line}
+#pause{background:#4a3c34;color:var(--hell)}
+.feld{position:relative}#buehne{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#urteil{position:absolute;right:14px;top:61%;font-size:24px;border-radius:12px;padding:6px 14px;pointer-events:none}
+#karte{position:absolute;left:14px;right:14px;top:62%;background:var(--hell);border-radius:18px;padding:14px 76px 14px 18px;pointer-events:none;border:5px solid var(--rot)}
+#karte b{display:block;font:400 30px/1.1 Chango,Rubik,sans-serif}#karte span{display:block;font-weight:600;margin-top:4px}
+#karte i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:400 34px Chango,sans-serif;color:var(--rot)}
+#konter{position:absolute;left:14px;right:14px;top:63%;min-height:128px;background:var(--rot);color:#fff;border:5px solid #fff;touch-action:none}
+#konter span,#konter b{display:block}#konter b{font:400 25px/1.2 Chango,Rubik,sans-serif;margin-top:4px}
+.decke{position:fixed;inset:0;background:var(--rot);color:#fff;display:grid;place-items:center;overflow:auto;padding:20px 16px;z-index:5}
+.decke>div{width:100%;max-width:520px;display:grid;gap:14px}.decke h2{font-size:34px}.decke p{margin:0}.decke p:empty{display:none}
+.decke button{color:var(--ink)}.decke .haupt{background:var(--hell)}
+#rangliste{display:grid;gap:8px}.rang{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:end;background:#a90f22;border-radius:14px;overflow:hidden}
+.rang img{width:84px;height:92px;object-fit:cover;object-position:top;display:block}.rang>div{padding:8px 12px 10px 0}.rang b,.rang span{display:block;line-height:1.25}.rang span{font-size:15px}
+.rang i{display:inline-block;height:14px;background:#ffc93c;border-right:6px solid #fff;border-radius:4px;min-width:8px;vertical-align:middle;margin-right:8px}.rang em{font-style:normal;font-weight:800}
+#quoten{display:grid;gap:4px}#quoten div{display:grid;grid-template-columns:9em minmax(0,1fr) 3.2em;gap:10px;align-items:center}#quoten i{height:10px;background:#7d0a19;border-radius:5px;overflow:hidden}#quoten u{display:block;height:100%;background:var(--tuerkis)}#quoten span:last-child{text-align:right;font-weight:800}
+</style>
+<main id="spiel" hidden>
+ <div class="kopf"><div class="gross" id="zeit">60</div><div><b id="ichName"></b><br><span id="ichStand"></span></div><div id="combo"></div><button id="pause">Pause</button></div>
+ <div class="feld"><canvas id="buehne" role="img" aria-label="Bar mit drei Gegnern, Notenbahn und deinem Glas"></canvas>
+  <div id="urteil" class="gross" hidden></div>
+  <div id="karte" hidden><b></b><span></span><i></i></div>
+  <button id="konter" hidden><span></span><b></b></button>
+ </div>
+</main>
+<div class="decke" id="pausiert" hidden><div><h2>Pause</h2><p>Das Bier wird nicht warm.</p><button class="haupt" id="weiter">Weiter</button><button id="abbruch">Zurück zur Bar</button></div></div>
+<div class="decke" id="ende" hidden><div><h2 id="endTitel"></h2><p id="endText"></p><div id="rangliste"></div><div id="quoten"></div><p id="versatz"></p><button id="korr" hidden>Versatz übernehmen</button><button class="haupt" id="nochmal">Noch eine Runde</button><button id="zurueck">Zurück zur Bar</button></div></div>
+
+<script src="figuren.js"></script>
+<script>
+/* ===== EINSTELLUNGEN ===== */
+const SONG = {datei:'laffti.mp3', name:'Laftinomeh', ab:0}; // mitgelieferter Song, ab = Startstelle in Sekunden. 0 = Finale faellt auf den ersten Refrain
+
+/* ===== ZUSTAND ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';'); // Namen nie als HTML einsetzen
+// Joni (Cap) ist der Hauptspieler. kalib = persoenlicher Versatz in Sekunden
+const S = {ich:3, namen:[...NAMEN], stufe:1, rekorde:[0,0,0], kalib:0, ton:true, vib:true};
+try { Object.assign(S, JSON.parse(localStorage.getItem('stangen')||'{}')); } catch(e){} // stiller Fallback: Standardwerte
+['Wegschauer','Mütze','Skibrille','Cap'].forEach((alt,i)=>{ if(S.namen[i]===alt)S.namen[i]=NAMEN[i]; }); // gespeicherte alte Arbeitsnamen ersetzen, eigene Namen bleiben
+const merke = () => { try { localStorage.setItem('stangen', JSON.stringify(S)); } catch(e){} }; // Fallback: nichts speichern
+
+/* ===== STARTBILD ===== */
+function bar(){
+ $('wahl').innerHTML=NAMEN.map((f,i)=>`<button data-i="${i}" aria-pressed="${i===S.ich}" aria-label="${esc(S.namen[i])}"><img alt="" src="data:image/svg+xml,${encodeURIComponent(figurNeu(i,i===S.ich?'jubeln':'warten'))}"></button>`).join('');
+ const k=S.rekorde[S.stufe]; $('rekord').textContent=k?`Dein Rekord auf dieser Stufe: ${k.toFixed(1)} Stangen`:'';
+ for(const [id,w,t] of [['tonK',S.ton,'Töne'],['vibK',S.vib,'Vibration']]){ $(id).textContent=`${t} ${w?'an':'aus'}`; $(id).setAttribute('aria-pressed',w); } // Schalter nachfuehren
+}
+$('tonK').onclick=()=>{ S.ton=!S.ton; merke(); bar(); }; $('vibK').onclick=()=>{ S.vib=!S.vib; merke(); bar(); };
+$('namen').innerHTML=NAMEN.map((f,i)=>`<label for="n${i}">Figur ${i+1} von links<input type="text" id="n${i}" maxlength="14" value="${esc(S.namen[i])}"></label>`).join('');
+$('namen').oninput=e=>{ const i=+e.target.id.slice(1); S.namen[i]=e.target.value.trim()||NAMEN[i]; merke(); }; // leerer Name: Standardname
+$('wahl').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; S.ich=+b.dataset.i; merke(); bar(); };
+$('stufe').value=S.stufe; $('stufe').onchange=e=>{ S.stufe=+e.target.value; merke(); bar(); };
+bar();
+
+/* ===== AUDIO ===== */
+let ctx=null, quelle=null, t0=0, ab0=0;       // t0 = Startzeit im Audiotakt, ab0 = Startstelle im Song (Sekunden)
+let song=null;                                  // {buf, env, bpm, phase, eigen}; phase = Zeit eines Schlags im Song
+const audio=()=>{ ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state!=='running')ctx.resume(); return ctx; };
+const stopp=()=>{ if(quelle){ quelle.onended=null; try{quelle.stop();}catch(e){} quelle=null; } };
+function spiele(ab){ stopp(); quelle=ctx.createBufferSource(); quelle.buffer=song.buf; quelle.connect(ctx.destination); t0=ctx.currentTime+.08; ab0=ab; quelle.start(t0,ab); }
+// Hörbare Stelle im Song: Ausgabeverzögerung des Geräts abziehen (Fallback 0, wenn der Browser sie nicht meldet)
+const stelle=()=>ab0+ctx.currentTime-t0-(ctx.outputLatency||0);
+
+// Eingebauter Beat: 132 BPM, selber berechnet, keine fremde Melodie
+function eigenerBeat(){
+ const sr=22050, P=60/132, buf=ctx.createBuffer(1,sr*70,sr), d=buf.getChannelData(0);
+ const ton=(t,f,l,v,art)=>{ const a=Math.floor(t*sr),n=l*sr; for(let i=0;i<n&&a+i<d.length;i++){ const x=i/sr,h=Math.exp(-4*x/l);
+  d[a+i]+=v*h*(art==='kick'?Math.sin(2*Math.PI*(45*x+7*(1-Math.exp(-30*x)))):art==='rausch'?Math.random()*2-1:Math.sin(2*Math.PI*f*x)+.4*Math.sin(4*Math.PI*f*x)); } };
+ const grund=[98,98,130.8,146.8], mel=[0,4,7,4,9,7,4,2];                    // Bassfrequenzen in Hz, Melodie in Halbtönen
+ for(let n=0;n*P<69;n++){ const g=grund[Math.floor(n/8)%4];
+  ton(n*P,0,.22,.7,'kick'); ton(n*P,n%2?g*.75:g,.3,.22); ton((n+.5)*P,g*2,.12,.12); ton((n+.5)*P,g*2.52,.12,.1); // Kick, Bass, Nachschlag
+  if(n%2) ton(n*P,0,.1,.18,'rausch'); ton(n*P,g*4*2**(mel[(n*3+(n>>3))%8]/12),.3,.1); }                          // Klatscher, Melodie
+ return {buf,bpm:132,phase:0,eigen:true};
+}
+
+/* ===== TAKT SUCHEN ===== */
+// Hüllkurve der Lautstärke-Anstiege, 100 Werte pro Sekunde, Bass stärker gewichtet
+function huelle(buf){
+ const a=buf.getChannelData(0), sr=buf.sampleRate, hop=Math.floor(sr/100), n=Math.floor(a.length/hop), env=new Float32Array(n), k=1-Math.exp(-2*Math.PI*150/sr);
+ let tief=0, vor=0;
+ for(let i=0;i<n;i++){ let e=0; for(let j=i*hop;j<(i+1)*hop;j++){ tief+=k*(a[j]-tief); e+=4*tief*tief+.25*a[j]*a[j]; }
+  const l=Math.log(1e-4+e/hop); env[i]=Math.max(0,l-vor); vor=l; }
+ return {w:env,rate:sr/hop};
+}
+// Kamm über die Hüllkurve: mittlere Anstiegsstärke auf allen Schlägen eines Rasters
+function kamm(env,von,bis,P,ph){ let s=0,n=0; for(let t=von+ph;t<bis;t+=P){ const x=t*env.rate,i=Math.floor(x),f=x-i; if(i>=1&&i+2<env.w.length)s+=Math.max(env.w[i]*(1-f)+env.w[i+1]*f,.6*env.w[i-1],.6*env.w[i+2]); n++; } return n?s/n:0; }
+function suche(env,von,bis,min,max,gewicht){
+ let best={s:-1};
+ const lauf=(a,b,st)=>{ for(let q=a;q<=b;q+=st){ const P=60/q,g=gewicht?Math.exp(-.5*(Math.log2(q/132)/.6)**2):1; for(let ph=0;ph<P;ph+=.01){ const s=g*kamm(env,von,bis,P,ph); if(s>best.s)best={s,bpm:q,phase:von+ph}; } } };
+ lauf(min,max,.25); const m=best.bpm; lauf(Math.max(min,m-.3),Math.min(max,m+.3),.02); // grob, dann fein
+ return best;
+}
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const ab=()=>+$('ab').value;
+function messen(){ const r=suche(song.env,ab(),Math.min(song.buf.duration,ab()+66),90,180,true); song.bpm=r.bpm; song.phase=r.phase; }
+function sageTakt(){ $('info').textContent=song.fest?`Bereit, ${Math.round(song.bpm)} BPM.`:`${song.name}: ${song.bpm.toFixed(1)} BPM erkannt. Prüf den Takt: Die Klicks müssen auf dem Schlag liegen.`; }
+
+/* ===== DATEI LADEN ===== */
+// Gemeinsamer Weg für mitgelieferten und selber gewählten Song: Bytes -> Audio -> Takt
+let ladeNr=0; // zählt Ladevorgänge, damit ein später fertiger alter Vorgang nichts überschreibt
+async function uebernimm(bytes,name,start,fest,nr){
+ const buf=await ctx.decodeAudioData(bytes);                                   // im Browser entschlüsseln
+ if(nr!==ladeNr)return;
+ if(buf.duration<20)throw new Error('kurz');
+ song={buf,env:huelle(buf),name,fest};
+ $('ab').max=Math.max(0,Math.floor(buf.duration-66)); $('ab').value=start; $('abText').textContent=mmss(ab()); // 66 s = Einzählen + Spiel
+ messen(); sageTakt(); $('songteil').hidden=false;
+}
+async function ladeFest(){
+ const nr=++ladeNr; $('los').disabled=true;
+ try{
+  ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();             // darf vor dem ersten Tipp noch stumm sein
+  const a=await fetch(SONG.datei); if(!a.ok)throw new Error('netz');
+  const l=a.body.getReader(), teile=[]; let n=0;
+  for(;;){ const {done,value}=await l.read(); if(done)break; teile.push(value); n+=value.length; if(nr===ladeNr)$('info').textContent=`Der Song wird geladen, ${(n/1e6).toFixed(1)} MB …`; } // Fortschritt
+  await uebernimm(await new Blob(teile).arrayBuffer(),SONG.name,SONG.ab,true,nr);
+ }catch(x){ if(nr===ladeNr){ song=null; $('info').textContent='Der Song liess sich nicht laden. Es spielt ein eingebauter Beat.'; } } // sichtbarer Fallback
+ if(nr===ladeNr)$('los').disabled=false;
+}
+$('datei').onchange=async e=>{
+ const f=e.target.files[0]; if(!f)return; const nr=++ladeNr; probeAus(); audio(); $('los').disabled=true; $('info').textContent='Song wird gelesen und der Takt gesucht …';
+ try{ await uebernimm(await f.arrayBuffer(),f.name,0,false,nr); }
+ catch(x){ song=null; $('songteil').hidden=true; $('info').textContent=x.message==='kurz'?'Der Song ist kürzer als 20 Sekunden. Nimm eine längere Datei.':'Diese Datei lässt sich nicht lesen. Versuch es mit MP3 oder WAV. Bis dahin spielt der eingebaute Beat.'; }
+ if(nr===ladeNr)$('los').disabled=false;
+};
+$('ab').oninput=()=>$('abText').textContent=mmss(ab());
+$('ab').onchange=()=>{ probeAus(); messen(); sageTakt(); };                    // neue Stelle: Takt dort neu messen
+$('halb').onclick=()=>{ song.bpm/=2; sageTakt(); if(probeLauf)probeAn(); };
+$('doppelt').onclick=()=>{ song.bpm*=2; sageTakt(); if(probeLauf)probeAn(); };
+
+/* ===== TAKT PRÜFEN: Song mit Klicks auf dem gefundenen Raster ===== */
+let probeLauf=false, klicks=[];
+function probeAus(){ probeLauf=false; klicks.forEach(o=>{try{o.stop();}catch(e){}}); klicks=[]; if(ctx)stopp(); $('probe').textContent='Takt prüfen'; $('pad').hidden=true; $('tippen').hidden=false; }
+function probeAn(){
+ probeAus(); audio(); spiele(ab()); probeLauf=true; $('probe').textContent='Stopp';
+ const P=60/song.bpm; let n=Math.ceil((ab()-song.phase)/P);
+ for(let k=0;k<40;k++,n++){ const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+song.phase+n*P-ab(); o.frequency.value=1600; g.gain.setValueAtTime(.5,t); g.gain.exponentialRampToValueAtTime(.001,t+.05); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+.06); klicks.push(o); }
+ klicks[39].onended=()=>{ if(probeLauf)probeAus(); };                          // nach 40 Klicks automatisch Schluss
+}
+$('probe').onclick=()=>probeLauf?probeAus():probeAn();
+
+/* ===== TAKT VON HAND EINTIPPEN ===== */
+let tipps=[];
+$('tippen').onclick=()=>{ probeAus(); audio(); spiele(ab()); tipps=[]; $('pad').hidden=false; $('tippen').hidden=true; $('pad').textContent='Tippe 16-mal im Takt'; };
+const tippe=()=>{
+ tipps.push(stelle()); $('pad').textContent='Noch '+(16-tipps.length);
+ if(tipps.length<16)return;
+ const roh=60*15/(tipps[15]-tipps[0]);                                         // mittleres Tempo aus 15 Abständen
+ const r=suche(song.env,ab(),Math.min(song.buf.duration,ab()+66),roh*.96,roh*1.04,false); // Tempo am Song verfeinern, +/- 4 %
+ const P=60/r.bpm; let x=0,y=0; tipps.forEach(t=>{ x+=Math.cos(2*Math.PI*t/P); y+=Math.sin(2*Math.PI*t/P); });
+ const mitte=Math.atan2(y,x)/(2*Math.PI)*P; let best=-1,ph=mitte;               // mittlere Lage der Tipps im Takt
+ for(let d=-.08;d<=.08;d+=.01){ let p=((mitte+d-ab())%P+P)%P; const s=kamm(song.env,ab(),ab()+66,P,p); if(s>best){best=s;ph=ab()+p;} } // auf nächsten Anschlag einrasten
+ song.bpm=r.bpm; song.phase=ph; probeAus(); sageTakt();
+};
+$('pad').onpointerdown=tippe;
+$('pad').onkeydown=e=>{ if((e.key===' '||e.key==='Enter')&&!e.repeat){ e.preventDefault(); tippe(); } };
+
+</script>
+<script src="spiel.js"></script>
+</body>
+</html>
